@@ -1,0 +1,19 @@
+# Self-hosted LiveKit for docker-compose.prod.yml.
+# API keys come from the LIVEKIT_KEYS environment variable (set from .env).
+port: 7880
+bind_addresses: ["0.0.0.0"]
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: true
+turn:
+  enabled: true
+  udp_port: 3478
+  # Relay ports for TURN; must match the range published in docker-compose.prod.yml
+  relay_range_start: 30000
+  relay_range_end: 30100
+room:
+  empty_timeout: 300
+  max_participants: 200
+logging:
+  level: info

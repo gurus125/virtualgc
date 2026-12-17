@@ -1,0 +1,26 @@
+# Local development: PostgreSQL + LiveKit (dev mode). Run the app itself with `npm run dev`.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: vgc
+      POSTGRES_PASSWORD: vgc
+      POSTGRES_DB: vgc
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vgc"]
+      interval: 5s
+      retries: 10
+
+  livekit:
+    image: livekit/livekit-server:v1.9
+    # --dev uses API key "devkey" / secret "secret" (matches .env.example)
+    command: --dev --bind 0.0.0.0
+    ports:
+      - "7880:7880"       # signalling (ws)
+      - "7881:7881"       # WebRTC over TCP
+      - "7882:7882/udp"   # WebRTC over UDP
+
+volumes:
+  pgdata:

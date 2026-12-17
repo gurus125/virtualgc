@@ -1,0 +1,63 @@
+# Production: app + PostgreSQL + self-hosted LiveKit + Caddy (automatic HTTPS).
+# See docs/deployment.md. Requires a .env file next to this file.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://vgc:${POSTGRES_PASSWORD}@postgres:5432/vgc
+      LIVEKIT_URL: wss://${LIVEKIT_DOMAIN}
+      LIVEKIT_API_URL: http://livekit:7880
+      APP_BASE_URL: https://${APP_DOMAIN}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      livekit:
+        condition: service_started
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vgc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: vgc
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vgc"]
+      interval: 5s
+      retries: 20
+
+  livekit:
+    image: livekit/livekit-server:v1.9
+    restart: unless-stopped
+    command: --config /etc/livekit.yaml
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+    volumes: ["./deploy/livekit.yaml:/etc/livekit.yaml:ro"]
+    # Media ports must be reachable directly (not through Caddy). Open them in the firewall.
+    ports:
+      - "7881:7881"       # WebRTC over TCP (fallback when UDP is blocked)
+      - "7882:7882/udp"   # WebRTC over UDP
+      - "3478:3478/udp"   # TURN/UDP for strict NATs
+      - "30000-30100:30000-30100/udp" # TURN relay ports
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      LIVEKIT_DOMAIN: ${LIVEKIT_DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app, livekit]
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -1,4 +1,5 @@
 import { prisma } from "../db";
+import { config } from "../config";
 import { log } from "../log";
 import { Identity, removeParticipant } from "../livekit";
 import { SlotEngine, type EngineEvent } from "./engine";
@@ -24,8 +25,8 @@ export class SlotService {
       reservationMs: (settings?.reservationSeconds ?? 60) * 1000,
       sessionMaxMs: (settings?.sessionMaxMinutes ?? 10) * 60_000,
       // Overridable for automated tests only; defaults are the spec's 20 s + 30 s.
-      heartbeatTimeoutMs: Number(process.env.SLOT_HEARTBEAT_TIMEOUT_MS) || 20_000,
-      reconnectGraceMs: Number(process.env.SLOT_RECONNECT_GRACE_MS) || 30_000,
+      heartbeatTimeoutMs: (config.dev && Number(process.env.SLOT_HEARTBEAT_TIMEOUT_MS)) || 20_000,
+      reconnectGraceMs: (config.dev && Number(process.env.SLOT_RECONNECT_GRACE_MS)) || 30_000,
     });
     await this.info([...snapshot.queue.map((e) => e.candidateId), snapshot.slot.candidateId].filter(Boolean) as string[]);
     this.engine.on((e) => this.onEvent(e));
