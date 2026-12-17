@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+:root { color-scheme: dark; }
+html, body { background: #0b0d12; color: #e7e9ee; }
+body { -webkit-tap-highlight-color: transparent; }
+
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 font-medium transition disabled:opacity-40 disabled:cursor-not-allowed; }
+.btn-primary { @apply bg-emerald-500 text-black hover:bg-emerald-400; }
+.btn-danger { @apply bg-rose-600 text-white hover:bg-rose-500; }
+.btn-ghost { @apply bg-white/10 text-white hover:bg-white/20; }
+.card { @apply rounded-xl border border-white/10 bg-white/[0.03] p-4; }
+.input { @apply w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white placeholder-white/30 outline-none focus:border-emerald-400; }
+.label { @apply mb-1 block text-sm text-white/60; }

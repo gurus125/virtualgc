@@ -1,0 +1,9 @@
+<!doctype html><title>Fake Game</title>
+<body style="margin:0;background:#123">
+<canvas id="c" width="640" height="360" style="width:100vw;height:100vh"></canvas>
+<script>
+// A moving square stands in for the game's face-tracking square.
+const c = document.getElementById('c'), g = c.getContext('2d'); let t = 0;
+(function f(){ t++; g.fillStyle='#123'; g.fillRect(0,0,640,360); g.fillStyle='#0f0';
+g.fillRect(320+200*Math.sin(t/20)-30, 150, 60, 60); g.fillStyle='#fff'; g.font='30px sans-serif'; g.fillText('LOOK LEFT '+t, 20, 40); requestAnimationFrame(f); })();
+</script>
