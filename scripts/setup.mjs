@@ -137,6 +137,8 @@ say("Database is ready.");
 
 step(6, "Installing the app (this can take a few minutes)");
 run("npm install --no-audit --no-fund");
+// Newer npm versions skip packages' install scripts, so prepare Prisma explicitly.
+run("npx prisma generate");
 run("npx prisma migrate deploy");
 run("npx tsx prisma/seed.ts");
 run("npm run build");
