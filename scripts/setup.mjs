@@ -1,6 +1,6 @@
 // First-time setup for running Game Slot on your own Windows PC.
 // Run it by double-clicking setup.bat. Safe to run again to change answers.
-import { execSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -124,7 +124,16 @@ step(5, "Starting the database");
 say(`Using port ${pgPort} for the database.`);
 run("docker compose up -d --force-recreate postgres");
 say("Waiting for the database to be ready...");
-for (let i = 0; i < 60 && !ok("docker compose exec -T postgres pg_isready -U vgc"); i++) execSync(isWin ? "timeout /t 1 >nul" : "sleep 1", { shell: true });
+let dbReady = false;
+for (let i = 0; i < 60; i++) {
+  if (ok("docker compose exec -T postgres pg_isready -U vgc")) {
+    dbReady = true;
+    break;
+  }
+  await new Promise((r) => setTimeout(r, 1000));
+}
+if (!dbReady) fail("The database did not start. Restart Docker Desktop and run setup again.");
+say("Database is ready.");
 
 step(6, "Installing the app (this can take a few minutes)");
 run("npm install --no-audit --no-fund");
