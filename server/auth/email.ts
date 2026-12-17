@@ -28,8 +28,16 @@ class SmtpMailer implements Mailer {
   }
 }
 
+/** Last link per address, readable only through the dev/test routes. */
+export const devLastLinks = new Map<string, string>();
+
 class ConsoleMailer implements Mailer {
   async sendMagicLink(to: string, _name: string, link: string) {
+    if (!config.dev) {
+      log.error("email.not_configured: set SMTP_HOST to send login links", { to });
+      return;
+    }
+    devLastLinks.set(to, link);
     log.info("email.magic_link (dev: no SMTP configured)", { to, link });
   }
 }

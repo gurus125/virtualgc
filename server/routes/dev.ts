@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { prisma } from "../db";
 import { ah } from "../http";
 import { setCandidateCookie, setHostCookie } from "../auth/session";
+import { devLastLinks } from "../auth/email";
 
 /**
  * Test-only shortcuts used by the automated end-to-end tests.
@@ -32,5 +33,8 @@ export function devRoutes() {
       res.json({ ok: true });
     }),
   );
+  r.get("/last-link", (req, res) => {
+    res.json({ link: devLastLinks.get(String(req.query.email ?? "").toLowerCase()) ?? null });
+  });
   return r;
 }
