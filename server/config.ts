@@ -38,3 +38,6 @@ export const config = {
 if (!dev && config.sessionSecret.length < 32) {
   throw new Error("SESSION_SECRET must be at least 32 characters in production");
 }
+
+/** Automated tests hammer the API from one IP; rate limits are skipped only in that dev-only mode. */
+export const skipRateLimits = dev && process.env.ENABLE_DEV_LOGIN === "1";

@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CandidateStatus {
+  ACTIVE
+  BANNED
+  PENDING_APPROVAL
+}
+
+/// RESERVED = this entry holds the game slot (reserved or in session).
+enum QueueStatus {
+  WAITING
+  RESERVED
+  NO_SHOW
+  LEFT
+  DONE
+  SKIPPED
+  REMOVED
+}
+
+enum SlotStateKind {
+  EMPTY
+  RESERVED
+  OCCUPIED
+}
+
+enum EndReason {
+  COMPLETED
+  KICKED
+  DISCONNECTED
+  TIMEOUT
+  NO_SHOW
+  SKIPPED
+}
+
+model Candidate {
+  id           String          @id @default(uuid()) @db.Uuid
+  seq          Int             @unique @default(autoincrement())
+  displayId    String          @unique
+  name         String
+  email        String?         @unique
+  phone        String?         @unique
+  status       CandidateStatus @default(ACTIVE)
+  consentAt    DateTime?
+  createdAt    DateTime        @default(now())
+  queueEntries QueueEntry[]
+  sessions     Session[]
+  magicLinks   MagicLink[]
+}
+
+model Host {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  obsToken     String   @unique
+  createdAt    DateTime @default(now())
+}
+
+/// Partial unique indexes (see migration SQL) guarantee at most one RESERVED entry
+/// and at most one open (WAITING/RESERVED) entry per candidate.
+model QueueEntry {
+  id            String      @id @db.Uuid
+  candidateId   String      @db.Uuid
+  candidate     Candidate   @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  joinedAt      DateTime
+  status        QueueStatus
+  sortKey       Float
+  reservedUntil DateTime?
+  endedAt       DateTime?
+
+  @@index([status, sortKey])
+}
+
+model Session {
+  id          String     @id @db.Uuid
+  candidateId String     @db.Uuid
+  candidate   Candidate  @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  startedAt   DateTime
+  endedAt     DateTime?
+  endReason   EndReason?
+  hostNote    String?
+  score       Int?
+
+  @@index([startedAt])
+}
+
+model SlotState {
+  id                 Int           @id @default(1)
+  state              SlotStateKind @default(EMPTY)
+  currentCandidateId String?       @db.Uuid
+  currentEntryId     String?       @db.Uuid
+  currentSessionId   String?       @db.Uuid
+  reservedUntil      DateTime?
+  sessionStartedAt   DateTime?
+  sessionEndsAt      DateTime?
+  intakePaused       Boolean       @default(false)
+  updatedAt          DateTime      @updatedAt
+}
+
+model Settings {
+  id                  Int     @id @default(1)
+  sessionMaxMinutes   Int     @default(10)
+  reservationSeconds  Int     @default(60)
+  requireApproval     Boolean @default(false)
+  placeholderImageUrl String?
+  defaultResolution   String  @default("720p")
+  defaultFps          Int     @default(30)
+  /// Code that game staff enter on the registration form. Empty = registration closed.
+  registrationCode    String  @default("")
+  /// Show "hold your phone upright" hint on the session page.
+  requirePortrait     Boolean @default(false)
+}
+
+model MagicLink {
+  id          String    @id @default(uuid()) @db.Uuid
+  tokenHash   String    @unique
+  candidateId String    @db.Uuid
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+}
