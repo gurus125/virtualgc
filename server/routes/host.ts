@@ -5,7 +5,7 @@ import type { EndReason, Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { ah, HttpError, parse } from "../http";
 import { requireHost } from "../auth/session";
-import { mintToken } from "../livekit";
+import { Identity, mintToken, removeParticipant } from "../livekit";
 import { log } from "../log";
 import type { SlotService } from "../slot/service";
 
@@ -214,6 +214,7 @@ export function hostRoutes(service: SlotService, hooks: { onCandidateBlocked: (i
     "/regenerate-obs-token",
     ah(async (req, res) => {
       const h = await prisma.host.update({ where: { id: req.hostAuth!.hostId }, data: { obsToken: newObsToken() } });
+      await removeParticipant(Identity.obs); // the old URL's live connection is cut too
       res.json({ obsToken: h.obsToken });
     }),
   );
