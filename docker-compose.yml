@@ -6,7 +6,8 @@ services:
       POSTGRES_USER: vgc
       POSTGRES_PASSWORD: vgc
       POSTGRES_DB: vgc
-    ports: ["5432:5432"]
+    # Host port is PG_PORT from .env (setup.bat picks a free one); 5432 if not set.
+    ports: ["${PG_PORT:-5432}:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U vgc"]

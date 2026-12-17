@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import net from "node:net";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 
@@ -78,12 +79,30 @@ let hostPass = await ask("   Host password (10+ characters)", env.HOST_PASSWORD 
 while (hostPass.length < 10) hostPass = await ask("   Too short. Host password (10+ characters)", "", { secret: true });
 rl.close();
 
-const q = (v) => (/[\s#"]/.test(v) ? `"${v.replace(/"/g, "")}"` : v);
+// Find a free port for the database (5432 is often taken by an installed PostgreSQL).
+const portFree = (port) =>
+  new Promise((resolve) => {
+    const srv = net.createServer();
+    srv.once("error", () => resolve(false));
+    srv.once("listening", () => srv.close(() => resolve(true)));
+    srv.listen(port, "0.0.0.0");
+  });
+// Stop our own old database container first so its port counts as free.
+spawnSync("docker compose stop postgres", { shell: true, stdio: "ignore" });
+let pgPort = Number(env.PG_PORT) || 55432;
+if (!(await portFree(pgPort))) {
+  pgPort = 0;
+  for (let p = 55432; p < 55500; p++) if (await portFree(p)) { pgPort = p; break; }
+  if (!pgPort) fail("Could not find a free port for the database.");
+}
+
+const q = (v) => (/[$']/.test(v) && !v.includes("'") ? `'${v}'` : /[\s#"$]/.test(v) ? `"${v.replace(/"/g, "")}"` : v);
 const lines = {
   APP_BASE_URL: "http://localhost:3000",
   PORT: "3000",
   SESSION_SECRET: env.SESSION_SECRET && env.SESSION_SECRET.length >= 32 && !env.SESSION_SECRET.startsWith("change-me") ? env.SESSION_SECRET : randomBytes(32).toString("hex"),
-  DATABASE_URL: "postgresql://vgc:vgc@localhost:5432/vgc",
+  PG_PORT: String(pgPort),
+  DATABASE_URL: `postgresql://vgc:vgc@localhost:${pgPort}/vgc`,
   LIVEKIT_URL: lkUrl,
   LIVEKIT_API_URL: "",
   LIVEKIT_API_KEY: lkKey,
@@ -102,7 +121,8 @@ fs.writeFileSync(".env", Object.entries(lines).map(([k, v]) => `${k}=${q(v)}`).j
 say("\nSaved your settings in the .env file (keep it private).");
 
 step(5, "Starting the database");
-run("docker compose up -d postgres");
+say(`Using port ${pgPort} for the database.`);
+run("docker compose up -d --force-recreate postgres");
 say("Waiting for the database to be ready...");
 for (let i = 0; i < 60 && !ok("docker compose exec -T postgres pg_isready -U vgc"); i++) execSync(isWin ? "timeout /t 1 >nul" : "sleep 1", { shell: true });
 
