@@ -10,6 +10,7 @@ Host mic ◀──────────────────────�
 
 Only one candidate holds the game slot at a time. Everyone else waits in a live queue and can watch the game.
 
+- **Run it free on your own Windows PC (simplest):** [docs/windows-guide.md](docs/windows-guide.md), using `setup.bat` once, then `start.bat` each play day
 - **Host guide (OBS, virtual camera, game, headphones):** [docs/host-setup.md](docs/host-setup.md)
 - **Deploying to a server with HTTPS:** [docs/deployment.md](docs/deployment.md)
 

@@ -18,7 +18,7 @@ const room = { host: "host", candidates: "candidates", obs: "obs", cand: (id: st
  * client -> server: heartbeat, host:send-message
  */
 export function attachRealtime(server: http.Server, service: SlotService) {
-  const io = new Server(server, { serveClient: false, cors: config.dev ? undefined : { origin: config.appBaseUrl } });
+  const io = new Server(server, { serveClient: false });
   let banner: { candidateId: string; text: string } | null = null;
 
   io.use(async (socket, next) => {
